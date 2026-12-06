@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PerpScope — Solana Perps &amp; Prediction Markets Terminal</title>
+    <meta
+      name="description"
+      content="Paper-trade Solana perpetuals with live prices and real liquidation math, track prediction markets, and inspect Solana on-chain — risk-free."
+    />
+    <script type="module" crossorigin src="./assets/index-C1iwPHrK.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CBoJBcrA.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo">◈ PERPSCOPE</span>
+        <span class="tag">Solana perps &amp; prediction markets — practice risk-free</span>
+      </div>
+      <div class="top-stats">
+        <div class="top-stat"><span class="lbl">SOL</span><span id="top-sol" class="val">—</span></div>
+        <div class="top-stat"><span class="lbl">SOLANA SLOT</span><span id="top-slot" class="val">—</span></div>
+        <div class="top-stat"><span class="lbl">PAPER EQUITY</span><span id="top-equity" class="val">$10,000.00</span></div>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="trade">Perps Paper Trader</button>
+      <button class="tab" data-tab="predict">Prediction Markets</button>
+      <button class="tab" data-tab="chain">Solana On-Chain</button>
+    </nav>
+
+    <main>
+      <!-- ============ TAB 1: PERPS ============ -->
+      <section id="tab-trade" class="tabpane active">
+        <div class="banner">
+          <strong>Practice perps before you risk real SOL.</strong>
+          Virtual $10,000. Live prices. Real liquidation math — get liquidated here, not on Drift.
+          <span class="banner-note">Paper only. No wallet needed. No real money moves.</span>
+        </div>
+
+        <div class="grid-trade">
+          <div class="panel markets-panel">
+            <h2>Markets <span class="live-dot" title="live"></span></h2>
+            <div id="market-list" class="market-list"></div>
+            <div class="funding">
+              <h3>Funding rates <span class="muted">(8h, reference venue)</span></h3>
+              <div id="funding-list" class="funding-list"><span class="muted">Loading…</span></div>
+              <p class="fineprint">
+                Funding is what longs pay shorts (or vice versa) every 8h on perp venues.
+                Positive = longs pay. Extreme funding + high leverage = liquidation risk.
+              </p>
+            </div>
+          </div>
+
+          <div class="panel chart-panel">
+            <div class="chart-head">
+              <h2 id="chart-title">SOL-PERP</h2>
+              <div class="chart-price"><span id="chart-price">—</span> <span id="chart-chg">—</span></div>
+            </div>
+            <canvas id="chart" width="640" height="220"></canvas>
+            <div class="chart-foot muted">24h price · CoinGecko · refreshes every 10s</div>
+            <div class="risk-box">
+              <h3>Risk check — <span id="risk-symbol">SOL</span></h3>
+              <div class="risk-grid">
+                <div><span class="lbl">24h range</span><span id="risk-range" class="val">—</span></div>
+                <div><span class="lbl">24h move</span><span id="risk-move" class="val">—</span></div>
+                <div><span class="lbl">Max safe leverage*</span><span id="risk-lev" class="val">—</span></div>
+              </div>
+              <p class="fineprint">
+                *Rule of thumb: if the 24h range is X%, leverage above ~100/X risks liquidation on a normal day.
+                This is education, not financial advice.
+              </p>
+            </div>
+          </div>
+
+          <div class="panel ticket-panel">
+            <h2>Open position</h2>
+            <div class="side-toggle">
+              <button id="side-long" class="side-btn long active">LONG</button>
+              <button id="side-short" class="side-btn short">SHORT</button>
+            </div>
+            <label class="field"
+              >Margin (USD)
+              <input id="margin-input" type="number" min="10" step="10" value="100" />
+            </label>
+            <label class="field"
+              >Leverage: <span id="lev-label">5x</span>
+              <input id="lev-input" type="range" min="1" max="20" step="1" value="5" />
+            </label>
+            <div class="ticket-math">
+              <div><span>Position size</span><b id="ticket-size">$500</b></div>
+              <div><span>Entry price</span><b id="ticket-entry">—</b></div>
+              <div><span>Liquidation price</span><b id="ticket-liq" class="warn">—</b></div>
+            </div>
+            <button id="open-btn" class="cta long">Open LONG</button>
+            <p id="ticket-msg" class="msg"></p>
+            <p class="fineprint">Paper cash: <b id="paper-cash">$10,000.00</b> · Reset anytime.</p>
+            <button id="reset-btn" class="ghost">Reset paper account</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>Open positions <span id="pos-count" class="muted"></span></h2>
+          <div id="liquidation-alert"></div>
+          <table class="table">
+            <thead>
+              <tr><th>Market</th><th>Side</th><th>Entry</th><th>Mark</th><th>Liq. price</th><th>Margin</th><th>Lev</th><th>uPnL</th><th></th></tr>
+            </thead>
+            <tbody id="positions-body">
+              <tr><td colspan="9" class="muted">No open positions — open your first paper trade above.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="panel">
+          <h2>Trade history</h2>
+          <table class="table">
+            <thead>
+              <tr><th>Market</th><th>Side</th><th>Entry → Exit</th><th>Lev</th><th>PnL</th><th>Result</th><th>When</th></tr>
+            </thead>
+            <tbody id="history-body">
+              <tr><td colspan="7" class="muted">No closed trades yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============ TAB 2: PREDICTION MARKETS ============ -->
+      <section id="tab-predict" class="tabpane">
+        <div class="banner">
+          <strong>Prediction markets, live.</strong>
+          Top Polymarket questions by 24h volume. Buy YES / NO with a $1,000 paper bankroll and watch your odds move.
+          <span class="banner-note">Odds are live market prices — a YES share at $0.62 pays $1 if it resolves YES.</span>
+        </div>
+        <div class="predict-head">
+          <h2>Trending markets</h2>
+          <span class="muted">Paper bankroll: <b id="bet-cash">$1,000.00</b></span>
+        </div>
+        <div id="poly-list" class="poly-grid"><span class="muted">Loading markets…</span></div>
+        <div class="panel">
+          <h2>My paper bets</h2>
+          <table class="table">
+            <thead>
+              <tr><th>Question</th><th>Outcome</th><th>Buy price</th><th>Stake</th><th>Shares</th><th>Current value</th></tr>
+            </thead>
+            <tbody id="bets-body">
+              <tr><td colspan="6" class="muted">No bets yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============ TAB 3: ON-CHAIN ============ -->
+      <section id="tab-chain" class="tabpane">
+        <div class="banner">
+          <strong>Your money, on Solana.</strong>
+          Connect Phantom (read-only — nothing is ever signed) or paste any address to inspect it.
+          Perps belong on Solana: sub-second finality, fractions of a cent per trade, no central exchange holding your funds.
+        </div>
+        <div class="grid-chain">
+          <div class="panel">
+            <h2>Wallet <span class="muted">(read-only)</span></h2>
+            <button id="connect-btn" class="cta">Connect Phantom</button>
+            <p id="wallet-msg" class="msg"></p>
+            <div id="wallet-info" class="wallet-info"></div>
+          </div>
+          <div class="panel">
+            <h2>Inspect any address</h2>
+            <div class="inspect-row">
+              <input id="inspect-input" type="text" placeholder="Solana address…" />
+              <button id="inspect-btn" class="cta">Inspect</button>
+            </div>
+            <div id="inspect-result" class="wallet-info"></div>
+          </div>
+          <div class="panel">
+            <h2>Network — live</h2>
+            <div class="net-grid">
+              <div><span class="lbl">Current slot</span><span id="net-slot" class="val big">—</span></div>
+              <div><span class="lbl">RPC</span><span class="val">api.mainnet-beta.solana.com</span></div>
+              <div><span class="lbl">Finality</span><span class="val">~400 ms / slot</span></div>
+              <div><span class="lbl">Median fee</span><span class="val">~0.000005 SOL</span></div>
+            </div>
+            <h3 class="why">Why perps belong on Solana</h3>
+            <ul class="why-list">
+              <li><b>Speed:</b> 400ms slots — liquidations and fills settle before prices move away.</li>
+              <li><b>Cost:</b> a trade costs a fraction of a cent, so small positions and tight stops are viable.</li>
+              <li><b>Self-custody:</b> your margin sits in a program you can verify, not in an exchange database.</li>
+              <li><b>Composability:</b> perps, oracles (Pyth), and wallets plug together on one chain.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      PerpScope · Built for the Solana Foundation Perps &amp; Prediction Markets Hackathon, Dec 2026 ·
+      Prices: CoinGecko · Prediction markets: Polymarket · Chain data: Solana mainnet RPC ·
+      Paper trading only — not financial advice.
+    </footer>
+
+  </body>
+</html>
